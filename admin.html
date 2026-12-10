@@ -135,6 +135,25 @@ function mig(d){if(!d||!d.categories)return d;
 function door(){return D.categories[sel.c].questions[sel.i]}
 function cur(){var d=door();return isSp(d)?d.rounds[Math.min(sel.r||0,d.rounds.length-1)]:d}
 function own(){var d=door();return isSp(d)&&sel.r==null?d:cur()}
+/* Frage verschieben: in ein normales Türchen = Tausch (leeres Ziel wird einfach ersetzt),
+   in ein Spezial-Türchen = als neue Runde anhängen */
+function isEmpty(q){return !q.text&&!(q.answers&&q.answers.length)&&!(q.options&&q.options.some(Boolean))&&!q.image}
+function mvOpts(){var src=door(),h='<option value="">↪ Verschieben nach …</option>';
+ D.categories.forEach(function(c,ci){h+='<optgroup label="'+esc(c.icon+' '+c.name)+'">';
+  c.questions.slice(0,6).forEach(function(x,k){var n=ci*6+k+1;
+   if(isSp(x)){if(x===src)return;h+='<option value="'+ci+':'+k+'">⭐ T'+n+' '+esc(x.name||'Spezial')+' – als neue Runde '+(x.rounds.length+1)+'</option>'}
+   else{if(ci===sel.c&&k===sel.i)return;h+='<option value="'+ci+':'+k+'">T'+n+': '+(isEmpty(x)?'(leer)':esc(String(x.text).slice(0,40))+' – tauschen')+'</option>'}});
+  h+='</optgroup>'});
+ return h}
+function moveTo(v){
+ var a=v.split(':'),tc=+a[0],tk=+a[1],L=D.categories[tc].questions,tg=L[tk],src=door(),q=cur(),sc=sel.c,si=sel.i,sr=isSp(src)?Math.min(sel.r||0,src.rounds.length-1):null,n=tc*6+tk+1;
+ var drop=function(){if(sr==null)D.categories[sc].questions[si]=blank();else{src.rounds.splice(sr,1);if(!src.rounds.length)D.categories[sc].questions[si]=blank()}};
+ if(isSp(tg)){if(!confirm('Frage als neue Runde in „⭐ '+(tg.name||'Spezial')+'“ (Türchen '+n+') verschieben?'))return;drop();tg.rounds.push(q);sel={c:tc,s:'questions',i:tk,r:tg.rounds.length-1}}
+ else{var e=isEmpty(tg);if(!confirm(e?'Frage nach Türchen '+n+' verschieben?':'Frage mit Türchen '+n+' („'+String(tg.text).slice(0,40)+'“) tauschen?'))return;
+  if(sr==null)D.categories[sc].questions[si]=tg;else if(e)drop();else src.rounds[sr]=tg;
+  L[tk]=q;sel={c:tc,s:'questions',i:tk,r:null}}
+ save();tree();editor();st('↪ Verschoben nach Türchen '+n);
+}
 function spOk(d){return d.rounds.length>0&&d.rounds.every(done)}
 function trk(q){if(!q.tracks){q.tracks=[];if(q.audio)q.tracks.push({src:q.audio,s:q.a1s,e:q.a1e,v:q.a1v});if(q.audio2)q.tracks.push({src:q.audio2,s:q.a2s,e:q.a2e,v:q.a2v,d:q.a2d})}if(!q.tracks.length)q.tracks.push({});return q.tracks}
 function cors(q){return (Array.isArray(q.correct)?q.correct:[q.correct]).filter(function(i){return i!=null&&i>=0&&i<q.options.length})}
@@ -196,7 +215,7 @@ function editor(){
  normRev(cur());
  if(anim){cancelAnimationFrame(anim);anim=0}
  var q=cur(),c=D.categories[sel.c],h='';
- h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(c.name)+'</b><span class="tag">'+(isSp(door())?'⭐ '+esc(door().name||'Spezial')+' · Runde '+((sel.r||0)+1)+' von '+door().rounds.length:'Türchen '+(sel.c*6+sel.i+1)+' · Frage '+(sel.i+1)+' von 6')+'</span></div>';
+ h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(c.name)+'</b><span class="tag">'+(isSp(door())?'⭐ '+esc(door().name||'Spezial')+' · Runde '+((sel.r||0)+1)+' von '+door().rounds.length:'Türchen '+(sel.c*6+sel.i+1)+' · Frage '+(sel.i+1)+' von 6')+'</span><select id="mvto" style="width:auto;margin-left:auto;padding:4px 8px;font-size:13px">'+mvOpts()+'</select></div>';
  h+=field('Kategorie-Name &amp; Intro (gilt für die ganze Kategorie)','<div class="g"><input data-cat="name" value="'+esc(c.name)+'"><input data-cat="intro" value="'+esc(c.intro)+'"></div>');
  h+=field('Zeit für die ganze Kategorie (Sekunden)','<div style="display:flex;gap:8px"><input type="number" id="ctm" value="'+(q.timeLimit||20)+'" style="max-width:120px"><button id="cap">Auf alle Fragen dieser Kategorie anwenden</button></div>');
  h+=field('Fragetyp','<select data-k="type">'+Object.keys(TYPE).map(function(k){return '<option value="'+k+'"'+(q.type===k?' selected':'')+'>'+TYPE[k]+'</option>'}).join('')+'</select>');
@@ -442,6 +461,7 @@ $('ed').addEventListener('change',function(e){
  if(t.value&&t.dataset.str!=null){trk(q)[+t.dataset.str].src=t.value;save();tree();editor()}
  if(f&&t.id==='fimg')setImg(f);
  if(t.value&&t.id==='simg'){q.image=t.value;save();tree();editor()}
+ if(t.id==='mvto'&&t.value){var v=t.value;t.value='';moveTo(v);return}
  if(f&&t.id==='fsimg'){var o=own();upl(f,function(u){o.slide.image=u;save();tree();editor()})}
  if(t.value&&t.id==='ssimg'){own().slide.image=t.value;save();tree();editor()}
 });
