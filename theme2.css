@@ -28,3 +28,9 @@
 .ss{animation:ssn 40s linear infinite}
 .sj{animation:sjp 40s ease-in-out infinite;opacity:0}
 .th-d h1{text-align:left;font-size:36px;margin:0 0 0 20px;width:max-content;letter-spacing:2px}
+
+/* Lobby: Namensliste darf die Buttons nie aus dem Bild schieben */
+#pl{flex:1 1 0;min-height:0;overflow:hidden;align-content:flex-start}
+#pl span{padding:.15em .5em}
+#go2{position:absolute;top:26px;right:200px;z-index:30;font:bold 22px Lora,serif;padding:8px 20px;border-radius:10px;border:2px solid #f5c542;background:linear-gradient(#b8323f,#7d1a25);color:#fff3d6;cursor:pointer;box-shadow:0 4px 14px #0008}
+#go2:hover{filter:brightness(1.15)}
